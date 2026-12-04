@@ -1,0 +1,8 @@
+The hiragana stroke-order paths in stroke-order.js are adapted from KanjiVG:
+https://kanjivg.tagaini.net/
+
+KanjiVG stroke-order data is Copyright (C) 2009-2011 Ulrich Apel and is
+distributed under the Creative Commons Attribution-Share Alike 3.0 license:
+https://creativecommons.org/licenses/by-sa/3.0/
+
+The adapted stroke-order data is distributed under the same license.

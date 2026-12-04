@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f7f5ef" />
+    <title>Hiragana — Nihongo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Nunito:wght@500;600;700;800&family=Noto+Sans+JP:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Nihongo home" id="home-link">
+        <span class="brand-mark">あ</span>
+        <span>nihongo<span class="brand-dot">.</span></span>
+      </a>
+      <div class="topbar-note"><span class="status-dot"></span> Belajar sedikit, setiap hari</div>
+      <button class="home-button" id="home-button" type="button">Beranda <span>↗</span></button>
+    </header>
+
+    <main>
+      <section class="view active" id="home-view">
+        <div class="hero">
+          <div class="hero-copy">
+            <p class="eyebrow"><span class="eyebrow-line"></span> LANGKAH PERTAMA BAHASA JEPANG</p>
+            <h1>Mulai dari yang<br />paling <span>dasar.</span></h1>
+            <p class="hero-description">Kenalan dengan huruf Jepang, satu goresan dan satu bunyi dalam satu waktu.</p>
+            <a class="text-link" href="#lessons">Pilih materi <span>↓</span></a>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <span class="art-sun"></span>
+            <span class="art-character art-one">あ</span>
+            <span class="art-character art-two">の</span>
+            <span class="art-character art-three">ん</span>
+            <span class="art-caption">ひらがな · hiragana</span>
+            <span class="art-stamp">日本語<br />NIHONGO</span>
+          </div>
+        </div>
+
+        <div class="section-heading" id="lessons">
+          <div>
+            <p class="eyebrow">PILIH JALUR BELAJARMU</p>
+            <h2>Mau belajar yang mana?</h2>
+          </div>
+          <span class="level-pill"><span>01</span> PEMULA</span>
+        </div>
+
+        <button class="lesson-card" id="hiragana-card" type="button">
+          <span class="lesson-icon">あ</span>
+          <span class="lesson-copy">
+            <span class="lesson-kicker">ABJAD PERTAMA · ひらがな</span>
+            <span class="lesson-title">Hiragana</span>
+            <span class="lesson-description">Pelajari 104 kana dan bunyi hiragana lewat kartu, kuis, dan latihan menulis.</span>
+            <span class="lesson-progress"><span class="progress-track"><span></span></span><span>Mulai dari awal</span></span>
+          </span>
+          <span class="lesson-action">Mulai belajar <span>→</span></span>
+          <span class="coming-soon">TERSEDIA SEKARANG</span>
+        </button>
+        <p class="future-note"><span>✳</span> Katakana dan kanji akan menyusul. Satu langkah dulu, ya.</p>
+      </section>
+
+      <section class="view" id="menu-view">
+        <button class="back-link" data-view="home-view" type="button">← Kembali ke beranda</button>
+        <div class="inner-hero">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-line"></span> MATERI PERTAMAMU</p>
+            <h1>Yuk, kenalan<br />dengan <span>hiragana.</span></h1>
+            <p class="hero-description">Belajar huruf dasar, tanda bunyi, dan kombinasi hiragana dengan cara yang cocok buatmu.</p>
+          </div>
+          <div class="big-kana" aria-hidden="true">あ<span>い</span></div>
+        </div>
+        <div class="choice-grid">
+          <button class="choice-card" data-view="letters-view" type="button">
+            <span class="choice-top"><span class="choice-icon peach">あ</span><span class="choice-number">01 / KENALI</span></span>
+            <span class="choice-title">Huruf hiragana</span>
+            <span class="choice-description">Lihat semua huruf, dengarkan bunyinya, dan hafalkan satu per satu.</span>
+            <span class="choice-bottom">Lihat tabel <span>→</span></span>
+          </button>
+          <button class="choice-card" data-view="quiz-view" type="button">
+            <span class="choice-top"><span class="choice-icon yellow">?</span><span class="choice-number">02 / LATIHAN</span></span>
+            <span class="choice-title">Latihan soal</span>
+            <span class="choice-description">Tebak bunyi huruf dalam kuis singkat. Salah tidak apa-apa!</span>
+            <span class="choice-bottom">Mulai kuis <span>→</span></span>
+          </button>
+          <button class="choice-card" data-view="write-view" type="button">
+            <span class="choice-top"><span class="choice-icon green">✎</span><span class="choice-number">03 / TULIS</span></span>
+            <span class="choice-title">Cara penulisan</span>
+            <span class="choice-description">Latih tanganmu menulis huruf langsung di layar, seperti di buku.</span>
+            <span class="choice-bottom">Latihan menulis <span>→</span></span>
+          </button>
+        </div>
+      </section>
+
+      <section class="view content-view" id="letters-view">
+        <button class="back-link" data-view="menu-view" type="button">← Kembali ke pilihan hiragana</button>
+        <div class="content-heading">
+          <div><p class="eyebrow">01 · KENALI</p><h1>Tabel <span>hiragana.</span></h1><p class="hero-description">Pilih huruf untuk melihat bunyinya. Coba ucapkan dengan lantang!</p></div>
+          <span class="count-badge" id="kana-count">104 HURUF & BUNYI</span>
+        </div>
+        <div class="kana-group-tabs" id="kana-group-tabs" role="tablist" aria-label="Kelompok hiragana"></div>
+        <div class="kana-group-summary">
+          <strong id="kana-group-title">Seion · 46 huruf dasar</strong>
+          <span id="kana-group-description">Huruf hiragana dasar.</span>
+        </div>
+        <div class="kana-detail" id="kana-detail" aria-live="polite">
+          <span class="detail-kana" id="detail-kana">あ</span><span class="detail-equals">=</span><span class="detail-romaji" id="detail-romaji">a</span>
+          <span class="detail-hint" id="detail-hint">Pilih huruf untuk mulai mengenalinya</span>
+          <button class="sound-button" id="speak-button" type="button" aria-label="Dengarkan pelafalan">♫ <span>Dengar</span></button>
+        </div>
+        <div class="kana-table-wrap">
+          <div class="kana-table" id="kana-table" aria-label="Tabel huruf hiragana"></div>
+          <div class="pronunciation-rules hidden" id="pronunciation-rules">
+            <article class="pronunciation-rule-card">
+              <span class="rule-index">01</span>
+              <h3>Sebelum P, B, M → bunyi M</h3>
+              <p>Tutup bibir saat mengucapkan ん sebelum bunyi p, b, atau m.</p>
+              <div class="pronunciation-examples">
+                <button class="pronunciation-example" data-speak="さんぽ" type="button" aria-label="Dengarkan contoh さんぽ">
+                  <span class="example-kana">さんぽ</span><span class="example-reading">sanpo → sampo</span><span class="example-audio">♫</span>
+                </button>
+                <button class="pronunciation-example" data-speak="しんぶん" type="button" aria-label="Dengarkan contoh しんぶん">
+                  <span class="example-kana">しんぶん</span><span class="example-reading">shinbun → shimbun</span><span class="example-audio">♫</span>
+                </button>
+              </div>
+            </article>
+            <article class="pronunciation-rule-card">
+              <span class="rule-index">02</span>
+              <h3>Sebelum K, G → bunyi NG</h3>
+              <p>Bagian belakang lidah menyentuh langit-langit, seperti bunyi “ng” di kata “bang”.</p>
+              <div class="pronunciation-examples">
+                <button class="pronunciation-example" data-speak="てんき" type="button" aria-label="Dengarkan contoh てんき">
+                  <span class="example-kana">てんき</span><span class="example-reading">tenki → tengki</span><span class="example-audio">♫</span>
+                </button>
+                <button class="pronunciation-example" data-speak="まんが" type="button" aria-label="Dengarkan contoh まんが">
+                  <span class="example-kana">まんが</span><span class="example-reading">manga → mangga</span><span class="example-audio">♫</span>
+                </button>
+              </div>
+            </article>
+            <article class="pronunciation-rule-card">
+              <span class="rule-index">03</span>
+              <h3>Di akhir kata → bunyi NG</h3>
+              <p>Romajinya tetap ditulis n, tetapi ん di akhir kata terdengar seperti ng. Pertahankan dengungannya tanpa menambah vokal.</p>
+              <div class="pronunciation-examples">
+                <button class="pronunciation-example" data-speak="みかん" type="button" aria-label="Dengarkan contoh みかん">
+                  <span class="example-kana">みかん</span><span class="example-reading">mikan → mikang</span><span class="example-audio">♫</span>
+                </button>
+                <button class="pronunciation-example" data-speak="ほん" type="button" aria-label="Dengarkan contoh ほん">
+                  <span class="example-kana">ほん</span><span class="example-reading">hon → hong</span><span class="example-audio">♫</span>
+                </button>
+              </div>
+            </article>
+            <p class="pronunciation-audio-status" id="pronunciation-audio-status" aria-live="polite"></p>
+          </div>
+        </div>
+        <p class="table-note" id="kana-table-note">Pilih kana untuk melihat romaji dan mendengar pelafalannya.</p>
+      </section>
+
+      <section class="view content-view" id="quiz-view">
+        <button class="back-link" data-view="menu-view" type="button">← Kembali ke pilihan hiragana</button>
+        <div class="content-heading">
+          <div><p class="eyebrow">02 · LATIHAN</p><h1>Asah <span>ingatanmu.</span></h1><p class="hero-description">Pilih bunyi romaji yang cocok dengan huruf di bawah ini.</p></div>
+          <span class="count-badge" id="quiz-counter">SOAL 1 / 10</span>
+        </div>
+        <div class="quiz-card">
+          <div class="quiz-progress"><span id="quiz-progress"></span></div>
+          <p class="quiz-prompt" id="quiz-prompt">Bunyi apa ini?</p>
+          <div class="quiz-kana" id="quiz-kana">あ</div>
+          <div class="answer-grid" id="answer-grid"></div>
+          <p class="quiz-feedback" id="quiz-feedback" aria-live="polite"></p>
+          <button class="primary-button next-button hidden" id="next-question" type="button">Lanjut <span>→</span></button>
+        </div>
+        <div class="quiz-score"><span>✦</span> Jawaban benar <strong id="score">0</strong></div>
+      </section>
+
+      <section class="view content-view" id="write-view">
+        <button class="back-link" data-view="menu-view" type="button">← Kembali ke pilihan hiragana</button>
+        <div class="content-heading">
+          <div><p class="eyebrow">03 · TULIS</p><h1>Giliran <span>tanganmu.</span></h1><p class="hero-description">Ikuti bentuk huruf dengan jari atau mouse. Tak perlu sempurna—terus coba!</p></div>
+          <span class="count-badge">LATIHAN MENULIS</span>
+        </div>
+        <div class="writing-layout">
+          <div class="writing-instruction"><span class="instruction-label">TULIS HURUF INI</span><div class="writing-target" id="writing-target">あ</div><div class="writing-romaji" id="writing-romaji">a</div><select class="writing-family" id="writing-family" aria-label="Pilih kelompok hiragana"><option value="seion">Seion</option><option value="dakuon">Dakuon</option><option value="handakuon">Handakuon</option><option value="youon">Youon</option></select><p>Perhatikan bentuknya, lalu coba tulis sendiri di kotak sebelah.</p><div class="writing-nav"><button class="circle-button" id="previous-kana" type="button" aria-label="Huruf sebelumnya">←</button><span id="writing-count">1 / 104</span><button class="circle-button" id="next-kana" type="button" aria-label="Huruf selanjutnya">→</button></div></div>
+          <div class="canvas-column">
+            <div class="canvas-wrap">
+              <span class="canvas-guide">URUTAN GURATAN</span>
+              <svg class="stroke-order-guide" id="stroke-order-guide" viewBox="0 0 109 109" role="img" aria-label="Urutan menulis huruf hiragana"></svg>
+              <canvas id="writing-canvas" aria-label="Area untuk menulis hiragana"></canvas>
+            </div>
+            <div class="stroke-order-controls">
+              <span id="stroke-status" aria-live="polite">Garis 1 dari 1</span>
+              <div class="stroke-order-buttons">
+                <button class="subtle-button" id="stroke-previous" type="button">← Sebelumnya</button>
+                <button class="primary-button" id="stroke-play" type="button">▶ Putar urutan</button>
+                <button class="subtle-button" id="stroke-next" type="button">Berikutnya →</button>
+                <button class="subtle-button" id="stroke-reset" type="button">Ulangi</button>
+              </div>
+            </div>
+            <div class="canvas-controls">
+              <span class="canvas-tip">Ikuti angka dan garis yang menyala, lalu coba tulis.</span>
+              <button class="subtle-button" id="clear-canvas" type="button">Hapus tulisanmu</button>
+            </div>
+            <p class="stroke-attribution">Urutan guratan dari <a href="https://kanjivg.tagaini.net/" target="_blank" rel="noreferrer">KanjiVG</a> · CC BY-SA 3.0</p>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer><span class="footer-mark">あ</span><span>Pelan-pelan juga sampai. <span class="footer-jp">一歩ずつ。</span></span><span class="footer-right">DIBUAT UNTUK PEMULA</span></footer>
+    <script src="stroke-order.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

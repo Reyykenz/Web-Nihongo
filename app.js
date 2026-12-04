@@ -1,0 +1,491 @@
+const kanaRows = [
+  [["あ", "a"], ["い", "i"], ["う", "u"], ["え", "e"], ["お", "o"]],
+  [["か", "ka"], ["き", "ki"], ["く", "ku"], ["け", "ke"], ["こ", "ko"]],
+  [["さ", "sa"], ["し", "shi"], ["す", "su"], ["せ", "se"], ["そ", "so"]],
+  [["た", "ta"], ["ち", "chi"], ["つ", "tsu"], ["て", "te"], ["と", "to"]],
+  [["な", "na"], ["に", "ni"], ["ぬ", "nu"], ["ね", "ne"], ["の", "no"]],
+  [["は", "ha"], ["ひ", "hi"], ["ふ", "fu"], ["へ", "he"], ["ほ", "ho"]],
+  [["ま", "ma"], ["み", "mi"], ["む", "mu"], ["め", "me"], ["も", "mo"]],
+  [["や", "ya"], null, ["ゆ", "yu"], null, ["よ", "yo"]],
+  [["ら", "ra"], ["り", "ri"], ["る", "ru"], ["れ", "re"], ["ろ", "ro"]],
+  [["わ", "wa"], null, null, null, ["を", "wo"]],
+  [null, null, ["ん", "n"], null, null],
+];
+const kanaGroups = [
+  {
+    id: "seion",
+    label: "Seion",
+    title: "Seion · 46 huruf dasar",
+    description: "Hiragana dasar tanpa tanda bunyi.",
+    columns: 5,
+    rows: kanaRows,
+  },
+  {
+    id: "dakuon",
+    label: "Dakuon",
+    title: "Dakuon · 20 bunyi bersuara",
+    description: "Tambahan tanda dakuten (゛) mengubah bunyi huruf.",
+    columns: 5,
+    rows: [
+      [["が", "ga"], ["ぎ", "gi"], ["ぐ", "gu"], ["げ", "ge"], ["ご", "go"]],
+      [["ざ", "za"], ["じ", "ji"], ["ず", "zu"], ["ぜ", "ze"], ["ぞ", "zo"]],
+      [["だ", "da"], ["ぢ", "ji"], ["づ", "zu"], ["で", "de"], ["ど", "do"]],
+      [["ば", "ba"], ["び", "bi"], ["ぶ", "bu"], ["べ", "be"], ["ぼ", "bo"]],
+    ],
+  },
+  {
+    id: "handakuon",
+    label: "Handakuon",
+    title: "Handakuon · 5 bunyi p",
+    description: "Tanda handakuten (゜) mengubah baris は menjadi bunyi p.",
+    columns: 5,
+    rows: [[["ぱ", "pa"], ["ぴ", "pi"], ["ぷ", "pu"], ["ぺ", "pe"], ["ぽ", "po"]]],
+  },
+  {
+    id: "youon",
+    label: "Youon",
+    title: "Youon · 33 bunyi gabungan",
+    description: "Gabungkan kana berakhiran i dengan ゃ, ゅ, atau ょ kecil.",
+    columns: 3,
+    rows: [
+      [["きゃ", "kya"], ["きゅ", "kyu"], ["きょ", "kyo"]],
+      [["しゃ", "sha"], ["しゅ", "shu"], ["しょ", "sho"]],
+      [["ちゃ", "cha"], ["ちゅ", "chu"], ["ちょ", "cho"]],
+      [["にゃ", "nya"], ["にゅ", "nyu"], ["にょ", "nyo"]],
+      [["ひゃ", "hya"], ["ひゅ", "hyu"], ["ひょ", "hyo"]],
+      [["みゃ", "mya"], ["みゅ", "myu"], ["みょ", "myo"]],
+      [["りゃ", "rya"], ["りゅ", "ryu"], ["りょ", "ryo"]],
+      [["ぎゃ", "gya"], ["ぎゅ", "gyu"], ["ぎょ", "gyo"]],
+      [["じゃ", "ja"], ["じゅ", "ju"], ["じょ", "jo"]],
+      [["びゃ", "bya"], ["びゅ", "byu"], ["びょ", "byo"]],
+      [["ぴゃ", "pya"], ["ぴゅ", "pyu"], ["ぴょ", "pyo"]],
+    ],
+  },
+].map((group) => ({
+  ...group,
+  items: group.rows.flat().filter(Boolean).map(([kana, romaji]) => ({
+    kana,
+    romaji,
+    groupId: group.id,
+    groupLabel: group.label,
+    parts: group.id === "youon"
+      ? [
+          { kana: kana[0], transform: "translate(2 2) scale(0.72)" },
+          { kana: kana[1], transform: "translate(57 50) scale(0.45)" },
+        ]
+      : null,
+  })),
+}));
+const allKana = kanaGroups.flatMap((group) => group.items);
+const hiraganaStrokeData = window.hiraganaStrokeData;
+const views = [...document.querySelectorAll(".view")];
+let currentKanaIndex = 0;
+let quizQuestions = [];
+let quizIndex = 0;
+let score = 0;
+let answered = false;
+let quizFinished = false;
+
+function showView(id) {
+  views.forEach((view) => view.classList.toggle("active", view.id === id));
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (id === "write-view") resizeCanvas();
+}
+
+document.querySelector("#hiragana-card").addEventListener("click", () => showView("menu-view"));
+document.querySelector("#home-button").addEventListener("click", () => showView("home-view"));
+document.querySelector("#home-link").addEventListener("click", (event) => {
+  event.preventDefault();
+  showView("home-view");
+});
+document.querySelectorAll("[data-view]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const destination = button.dataset.view;
+    if (destination === "quiz-view") startQuiz();
+    showView(destination);
+  });
+});
+
+const table = document.querySelector("#kana-table");
+const detailKana = document.querySelector("#detail-kana");
+const detailRomaji = document.querySelector("#detail-romaji");
+const detailHint = document.querySelector("#detail-hint");
+const groupTabs = document.querySelector("#kana-group-tabs");
+const pronunciationRules = document.querySelector("#pronunciation-rules");
+const kanaTableNote = document.querySelector("#kana-table-note");
+
+function renderKanaGroup(group, selectedTab) {
+  groupTabs.querySelectorAll(".kana-group-tab").forEach((tab) => tab.setAttribute("aria-selected", String(tab === selectedTab)));
+  document.querySelector("#kana-detail").classList.remove("hidden");
+  pronunciationRules.classList.add("hidden");
+  kanaTableNote.classList.remove("hidden");
+  table.classList.remove("hidden");
+  document.querySelector("#kana-group-title").textContent = group.title;
+  document.querySelector("#kana-group-description").textContent = group.description;
+  document.querySelector("#kana-count").textContent = `${group.items.length} ${group.id === "youon" ? "BUNYI" : "HURUF"}`;
+  table.style.gridTemplateColumns = `repeat(${group.columns}, minmax(75px, 1fr))`;
+  table.style.minWidth = group.columns === 3 ? "280px" : "580px";
+  table.replaceChildren();
+
+  group.rows.forEach((row) => row.forEach((entry) => {
+    if (!entry) {
+      const empty = document.createElement("span");
+      empty.className = "kana-cell empty";
+      table.append(empty);
+      return;
+    }
+    const [kana, romaji] = entry;
+    const cell = document.createElement("button");
+    cell.className = "kana-cell";
+    cell.type = "button";
+    cell.setAttribute("aria-label", `${kana}, ${romaji}`);
+    cell.innerHTML = `<span class="kana">${kana}</span><span class="romaji">${romaji}</span>`;
+    cell.addEventListener("click", () => {
+      table.querySelectorAll(".kana-cell").forEach((item) => item.classList.remove("selected"));
+      cell.classList.add("selected");
+      detailKana.textContent = kana;
+      detailRomaji.textContent = romaji;
+      detailHint.textContent = `Hiragana ${romaji} · ucapkan “${romaji}”`;
+    });
+    table.append(cell);
+  }));
+
+  const firstKana = group.items[0];
+  table.querySelector(".kana-cell:not(.empty)").classList.add("selected");
+  detailKana.textContent = firstKana.kana;
+  detailRomaji.textContent = firstKana.romaji;
+  detailHint.textContent = `Hiragana ${firstKana.romaji} · ucapkan “${firstKana.romaji}”`;
+}
+
+function renderPronunciationRules(selectedTab) {
+  groupTabs.querySelectorAll(".kana-group-tab").forEach((tab) => tab.setAttribute("aria-selected", String(tab === selectedTab)));
+  document.querySelector("#kana-detail").classList.add("hidden");
+  table.classList.add("hidden");
+  pronunciationRules.classList.remove("hidden");
+  kanaTableNote.classList.add("hidden");
+  document.querySelector("#kana-group-title").textContent = "Aturan pengucapan ん";
+  document.querySelector("#kana-group-description").textContent = "Tiga bunyi ん yang menyesuaikan suara setelahnya.";
+  document.querySelector("#kana-count").textContent = "3 ATURAN";
+}
+
+kanaGroups.forEach((group, index) => {
+  const tab = document.createElement("button");
+  tab.className = "kana-group-tab";
+  tab.type = "button";
+  tab.setAttribute("role", "tab");
+  tab.setAttribute("aria-selected", String(index === 0));
+  tab.setAttribute("aria-controls", "kana-table");
+  tab.innerHTML = `${group.label}<span>${group.items.length}</span>`;
+  tab.addEventListener("click", () => renderKanaGroup(group, tab));
+  groupTabs.append(tab);
+});
+const rulesTab = document.createElement("button");
+rulesTab.className = "kana-group-tab";
+rulesTab.type = "button";
+rulesTab.setAttribute("role", "tab");
+rulesTab.setAttribute("aria-selected", "false");
+rulesTab.setAttribute("aria-controls", "pronunciation-rules");
+rulesTab.innerHTML = "Aturan ん<span>3</span>";
+rulesTab.addEventListener("click", () => renderPronunciationRules(rulesTab));
+groupTabs.append(rulesTab);
+renderKanaGroup(kanaGroups[0], groupTabs.querySelector(".kana-group-tab"));
+
+function speakJapanese(text, statusElement) {
+  if (!("speechSynthesis" in window)) {
+    if (statusElement) statusElement.textContent = "Fitur audio tidak tersedia di browser ini.";
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "ja-JP";
+  utterance.rate = 0.75;
+  if (statusElement && statusElement.id === "pronunciation-audio-status") {
+    const message = `Memutar contoh ${text}...`;
+    statusElement.textContent = message;
+    utterance.onend = () => {
+      if (statusElement.textContent === message) statusElement.textContent = "";
+    };
+    utterance.onerror = () => {
+      if (statusElement.textContent === message) statusElement.textContent = "Audio tidak dapat diputar.";
+    };
+  }
+  window.speechSynthesis.speak(utterance);
+}
+
+document.querySelector("#speak-button").addEventListener("click", () => {
+  speakJapanese(detailKana.textContent, detailHint);
+});
+document.querySelectorAll(".pronunciation-example").forEach((button) => {
+  button.addEventListener("click", () => {
+    speakJapanese(button.dataset.speak, document.querySelector("#pronunciation-audio-status"));
+  });
+});
+
+function startQuiz() {
+  quizQuestions = [...allKana].sort(() => Math.random() - 0.5).slice(0, 10);
+  quizIndex = 0;
+  score = 0;
+  quizFinished = false;
+  document.querySelector("#score").textContent = score;
+  renderQuestion();
+}
+
+function renderQuestion() {
+  answered = false;
+  const question = quizQuestions[quizIndex];
+  document.querySelector("#quiz-counter").textContent = `SOAL ${quizIndex + 1} / ${quizQuestions.length}`;
+  document.querySelector("#quiz-progress").style.width = `${((quizIndex + 1) / quizQuestions.length) * 100}%`;
+  document.querySelector("#quiz-kana").textContent = question.kana;
+  document.querySelector("#quiz-prompt").textContent = "Bunyi apa ini?";
+  document.querySelector("#quiz-feedback").textContent = "";
+  document.querySelector("#quiz-feedback").className = "quiz-feedback";
+  const nextButton = document.querySelector("#next-question");
+  nextButton.classList.add("hidden");
+  nextButton.textContent = quizIndex === quizQuestions.length - 1 ? "Lihat hasil" : "Lanjut →";
+
+  const distractors = [...allKana]
+    .filter((kana) => kana.romaji !== question.romaji)
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 3);
+  const choices = [...distractors, question].sort(() => Math.random() - 0.5);
+  const answerGrid = document.querySelector("#answer-grid");
+  answerGrid.replaceChildren();
+  choices.forEach((choice) => {
+    const button = document.createElement("button");
+    button.className = "answer-button";
+    button.type = "button";
+    button.textContent = choice.romaji;
+    button.addEventListener("click", () => selectAnswer(button, choice, question));
+    answerGrid.append(button);
+  });
+}
+
+function selectAnswer(button, choice, question) {
+  if (answered) return;
+  answered = true;
+  const isCorrect = choice.romaji === question.romaji;
+  document.querySelectorAll(".answer-button").forEach((answer) => {
+    answer.disabled = true;
+    if (answer.textContent === question.romaji) answer.classList.add("correct");
+  });
+  const feedback = document.querySelector("#quiz-feedback");
+  if (isCorrect) {
+    score += 1;
+    button.classList.add("correct");
+    feedback.textContent = "Betul! Wah, makin hafal nih.";
+    feedback.classList.add("good");
+  } else {
+    button.classList.add("incorrect");
+    feedback.textContent = `Belum tepat. ${question.kana} dibaca “${question.romaji}”.`;
+    feedback.classList.add("bad");
+  }
+  document.querySelector("#score").textContent = score;
+  document.querySelector("#next-question").classList.remove("hidden");
+}
+
+document.querySelector("#next-question").addEventListener("click", () => {
+  if (quizFinished) {
+    startQuiz();
+    return;
+  }
+  if (quizIndex < quizQuestions.length - 1) {
+    quizIndex += 1;
+    renderQuestion();
+    return;
+  }
+  quizFinished = true;
+  document.querySelector("#quiz-kana").textContent = score === 10 ? "やった！" : `${score}/10`;
+  document.querySelector("#quiz-prompt").textContent = score === 10 ? "Sempurna! Semua jawabanmu benar." : "Latihan selesai. Coba lagi untuk makin hafal!";
+  document.querySelector("#answer-grid").replaceChildren();
+  document.querySelector("#quiz-feedback").textContent = "Setiap latihan bikin kamu selangkah lebih dekat.";
+  document.querySelector("#quiz-feedback").className = "quiz-feedback good";
+  document.querySelector("#next-question").textContent = "Ulangi kuis ↻";
+});
+
+const canvas = document.querySelector("#writing-canvas");
+const context = canvas.getContext("2d");
+let isDrawing = false;
+let canvasHasInk = false;
+let currentStrokeIndex = 0;
+let strokePlaybackTimer = null;
+let strokeIsPlaying = false;
+
+function resizeCanvas() {
+  if (!canvas) return;
+  const bounds = canvas.getBoundingClientRect();
+  if (!bounds.width || !bounds.height) return;
+  const ratio = window.devicePixelRatio || 1;
+  const previous = canvasHasInk ? canvas.toDataURL() : null;
+  canvas.width = Math.round(bounds.width * ratio);
+  canvas.height = Math.round(bounds.height * ratio);
+  context.setTransform(ratio, 0, 0, ratio, 0, 0);
+  context.lineWidth = 5;
+  context.lineCap = "round";
+  context.lineJoin = "round";
+  context.strokeStyle = "#526d5b";
+  if (previous) {
+    const image = new Image();
+    image.onload = () => context.drawImage(image, 0, 0, bounds.width, bounds.height);
+    image.src = previous;
+  }
+}
+
+function updateWritingTarget() {
+  const item = allKana[currentKanaIndex];
+  document.querySelector("#writing-target").textContent = item.kana;
+  document.querySelector("#writing-romaji").textContent = item.romaji;
+  document.querySelector("#writing-family").value = item.groupId;
+  document.querySelector("#writing-count").textContent = `${currentKanaIndex + 1} / ${allKana.length}`;
+  stopStrokePlayback();
+  currentStrokeIndex = 0;
+  clearCanvas();
+  renderStrokeOrder();
+}
+
+function clearCanvas() {
+  const bounds = canvas.getBoundingClientRect();
+  context.clearRect(0, 0, bounds.width, bounds.height);
+  canvasHasInk = false;
+}
+
+function pointerPosition(event) {
+  const bounds = canvas.getBoundingClientRect();
+  return { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+}
+
+function getKanaStrokes(item) {
+  if (!item.parts) return hiraganaStrokeData[item.kana];
+  let number = 0;
+  return item.parts.flatMap((part) => hiraganaStrokeData[part.kana].map((stroke) => ({
+    ...stroke,
+    number: ++number,
+    transform: part.transform,
+  })));
+}
+
+function renderStrokeOrder() {
+  const item = allKana[currentKanaIndex];
+  const strokes = getKanaStrokes(item);
+  const guide = document.querySelector("#stroke-order-guide");
+  guide.replaceChildren();
+  guide.setAttribute("aria-label", `Urutan ${strokes.length} guratan untuk ${item.kana}`);
+  const svgNamespace = "http://www.w3.org/2000/svg";
+
+  strokes.forEach((stroke, index) => {
+    const path = document.createElementNS(svgNamespace, "path");
+    path.setAttribute("d", stroke.path);
+    if (stroke.transform) path.setAttribute("transform", stroke.transform);
+    path.classList.add("stroke-order-path");
+    if (index < currentStrokeIndex) path.classList.add("complete");
+    if (index === currentStrokeIndex) {
+      path.classList.add("current");
+      const length = path.getTotalLength();
+      path.style.setProperty("--stroke-length", `${length}`);
+      path.style.strokeDasharray = `${length}`;
+      path.style.strokeDashoffset = `${length}`;
+      requestAnimationFrame(() => path.classList.add("is-drawing"));
+    }
+    guide.append(path);
+
+    const marker = document.createElementNS(svgNamespace, "g");
+    marker.classList.add("stroke-marker");
+    if (index < currentStrokeIndex) marker.classList.add("complete");
+    if (index === currentStrokeIndex) marker.classList.add("current");
+    marker.setAttribute("transform", `${stroke.transform || ""} translate(${stroke.start[0]} ${stroke.start[1]})`);
+    const circle = document.createElementNS(svgNamespace, "circle");
+    circle.setAttribute("r", "4.5");
+    const number = document.createElementNS(svgNamespace, "text");
+    number.setAttribute("y", "0.5");
+    number.textContent = String(stroke.number);
+    marker.append(circle, number);
+    guide.append(marker);
+  });
+
+  document.querySelector("#stroke-status").textContent = `Garis ${currentStrokeIndex + 1} dari ${strokes.length}`;
+  document.querySelector("#stroke-play").textContent = strokeIsPlaying ? "Ⅱ Jeda" : "▶ Putar urutan";
+  document.querySelector("#stroke-previous").disabled = currentStrokeIndex === 0;
+  document.querySelector("#stroke-next").disabled = currentStrokeIndex === strokes.length - 1;
+}
+
+function stopStrokePlayback() {
+  if (strokePlaybackTimer !== null) {
+    window.clearInterval(strokePlaybackTimer);
+    strokePlaybackTimer = null;
+  }
+  strokeIsPlaying = false;
+}
+
+function advanceStrokeOrder(step) {
+  const lastStroke = getKanaStrokes(allKana[currentKanaIndex]).length - 1;
+  currentStrokeIndex = Math.max(0, Math.min(lastStroke, currentStrokeIndex + step));
+  renderStrokeOrder();
+}
+
+function playStrokeOrder() {
+  if (strokeIsPlaying) {
+    stopStrokePlayback();
+    renderStrokeOrder();
+    return;
+  }
+  const lastStroke = getKanaStrokes(allKana[currentKanaIndex]).length - 1;
+  if (currentStrokeIndex === lastStroke) currentStrokeIndex = 0;
+  strokeIsPlaying = true;
+  renderStrokeOrder();
+  strokePlaybackTimer = window.setInterval(() => {
+    if (currentStrokeIndex >= lastStroke) {
+      stopStrokePlayback();
+      renderStrokeOrder();
+      return;
+    }
+    currentStrokeIndex += 1;
+    renderStrokeOrder();
+  }, 1100);
+}
+
+canvas.addEventListener("pointerdown", (event) => {
+  event.preventDefault();
+  canvas.setPointerCapture(event.pointerId);
+  const point = pointerPosition(event);
+  context.beginPath();
+  context.moveTo(point.x, point.y);
+  context.lineTo(point.x + 0.1, point.y + 0.1);
+  context.stroke();
+  isDrawing = true;
+  canvasHasInk = true;
+});
+canvas.addEventListener("pointermove", (event) => {
+  if (!isDrawing) return;
+  const point = pointerPosition(event);
+  context.lineTo(point.x, point.y);
+  context.stroke();
+});
+function stopDrawing() { isDrawing = false; }
+canvas.addEventListener("pointerup", stopDrawing);
+canvas.addEventListener("pointercancel", stopDrawing);
+document.querySelector("#clear-canvas").addEventListener("click", () => {
+  clearCanvas();
+});
+document.querySelector("#stroke-previous").addEventListener("click", () => advanceStrokeOrder(-1));
+document.querySelector("#stroke-next").addEventListener("click", () => advanceStrokeOrder(1));
+document.querySelector("#stroke-play").addEventListener("click", playStrokeOrder);
+document.querySelector("#stroke-reset").addEventListener("click", () => {
+  stopStrokePlayback();
+  currentStrokeIndex = 0;
+  renderStrokeOrder();
+});
+document.querySelector("#writing-family").addEventListener("change", (event) => {
+  const firstInGroup = allKana.findIndex((item) => item.groupId === event.target.value);
+  if (firstInGroup < 0) return;
+  currentKanaIndex = firstInGroup;
+  updateWritingTarget();
+});
+document.querySelector("#previous-kana").addEventListener("click", () => {
+  currentKanaIndex = (currentKanaIndex - 1 + allKana.length) % allKana.length;
+  updateWritingTarget();
+});
+document.querySelector("#next-kana").addEventListener("click", () => {
+  currentKanaIndex = (currentKanaIndex + 1) % allKana.length;
+  updateWritingTarget();
+});
+window.addEventListener("resize", resizeCanvas);
+renderStrokeOrder();
