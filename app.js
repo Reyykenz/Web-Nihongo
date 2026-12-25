@@ -122,6 +122,33 @@ function showView(id) {
   }
 }
 
+function navigateToView(id) {
+  if (!views.some((view) => view.id === id)) return;
+  if (document.querySelector(".view.active")?.id === id) return;
+  window.history.pushState(
+    { nihongoApp: true, view: id, system: activeSystem },
+    "",
+    window.location.href,
+  );
+  showView(id);
+}
+
+window.history.replaceState(
+  { nihongoApp: true, view: "home-view", system: activeSystem },
+  "",
+  window.location.href,
+);
+window.addEventListener("popstate", (event) => {
+  const state = event.state;
+  if (
+    !state?.nihongoApp
+    || !views.some((view) => view.id === state.view)
+    || !["hiragana", "katakana"].includes(state.system)
+  ) return;
+  if (state.system !== activeSystem) selectKanaSystem(state.system);
+  showView(state.view);
+});
+
 function selectKanaSystem(system) {
   activeSystem = system;
   activeGroups = system === "katakana" ? katakanaGroups : kanaGroups;
@@ -165,22 +192,25 @@ function selectKanaSystem(system) {
 
 document.querySelector("#hiragana-card").addEventListener("click", () => {
   selectKanaSystem("hiragana");
-  showView("menu-view");
+  navigateToView("menu-view");
 });
 document.querySelector("#katakana-card").addEventListener("click", () => {
   selectKanaSystem("katakana");
-  showView("menu-view");
+  navigateToView("menu-view");
 });
-document.querySelector("#home-button").addEventListener("click", () => showView("home-view"));
+document.querySelector("#home-button").addEventListener("click", () => navigateToView("home-view"));
 document.querySelector("#home-link").addEventListener("click", (event) => {
   event.preventDefault();
-  showView("home-view");
+  navigateToView("home-view");
 });
-document.querySelectorAll("[data-view]").forEach((button) => {
+document.querySelectorAll(".back-link").forEach((button) => {
+  button.addEventListener("click", () => window.history.back());
+});
+document.querySelectorAll("[data-view]:not(.back-link)").forEach((button) => {
   button.addEventListener("click", () => {
     const destination = button.dataset.view;
     if (destination === "quiz-view") startQuiz();
-    showView(destination);
+    navigateToView(destination);
   });
 });
 
