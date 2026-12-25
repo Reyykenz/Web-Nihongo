@@ -55,6 +55,8 @@ h2 { margin: 0; font-family: "Nunito", sans-serif; font-size: 24px; letter-spaci
 .lesson-card { position: relative; width: 100%; min-height: 164px; display: flex; align-items: center; gap: 23px; padding: 27px 29px; border: 1px solid #e8e4da; border-radius: 5px; background: var(--white); text-align: left; cursor: pointer; transition: border-color .2s, transform .2s, box-shadow .2s; }
 .lesson-card:hover { border-color: #b6c1b1; transform: translateY(-2px); box-shadow: 0 9px 24px #4c5c4810; }
 .lesson-icon { flex: 0 0 76px; height: 76px; display: grid; place-items: center; border-radius: 4px; background: #f1e2d7; color: #a86e53; font-family: var(--jp); font-size: 44px; }
+.katakana-icon { background: #e4ebe1; color: var(--green); }
+.lesson-card + .lesson-card { margin-top: 10px; }
 .lesson-copy { display: flex; flex: 1; flex-direction: column; align-items: flex-start; }
 .lesson-kicker { color: #918a7f; font-size: 9px; font-weight: 700; letter-spacing: 1.1px; }
 .lesson-title { margin: 4px 0 4px; font-family: "Nunito", sans-serif; font-size: 22px; font-weight: 800; }
@@ -65,8 +67,6 @@ h2 { margin: 0; font-family: "Nunito", sans-serif; font-size: 24px; letter-spaci
 .lesson-action { color: var(--green); font-size: 11px; font-weight: 700; white-space: nowrap; }
 .lesson-action span { margin-left: 9px; }
 .coming-soon { position: absolute; top: 14px; right: 15px; color: #90a28d; font-size: 8px; font-weight: 700; letter-spacing: 1px; }
-.future-note { margin: 14px 0 0; color: #93948b; font-size: 11px; }
-.future-note span { margin-right: 5px; color: #c48a68; }
 .back-link { margin: 28px 0 27px; padding: 0; border: 0; background: transparent; color: #777a72; font-size: 11px; cursor: pointer; }
 .back-link:hover { color: var(--green); }
 .inner-hero { position: relative; display: flex; align-items: center; justify-content: space-between; min-height: 222px; padding: 12px 0 30px; }

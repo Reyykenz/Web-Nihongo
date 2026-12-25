@@ -63,9 +63,11 @@ const kanaGroups = [
   },
 ].map((group) => ({
   ...group,
+  system: "hiragana",
   items: group.rows.flat().filter(Boolean).map(([kana, romaji]) => ({
     kana,
     romaji,
+    system: "hiragana",
     groupId: group.id,
     groupLabel: group.label,
     parts: group.id === "youon"
@@ -76,10 +78,33 @@ const kanaGroups = [
       : null,
   })),
 }));
-const allKana = kanaGroups.flatMap((group) => group.items);
+const katakanaGroups = kanaGroups.map((group) => {
+  const convertKana = (kana) => [...kana].map((character) =>
+    String.fromCodePoint(character.codePointAt(0) + 0x60)).join("");
+  const rows = group.rows.map((row) => row.map((entry) =>
+    entry ? [convertKana(entry[0]), entry[1]] : null));
+  return {
+    ...group,
+    system: "katakana",
+    rows,
+    items: group.items.map((item) => ({
+      ...item,
+      kana: convertKana(item.kana),
+      system: "katakana",
+      parts: item.parts
+        ? item.parts.map((part) => ({ ...part, kana: convertKana(part.kana) }))
+        : null,
+    })),
+  };
+});
+let activeGroups = kanaGroups;
+let allKana = activeGroups.flatMap((group) => group.items);
+let activeSystem = "hiragana";
 const hiraganaStrokeData = window.hiraganaStrokeData;
 const views = [...document.querySelectorAll(".view")];
 let currentKanaIndex = 0;
+let displayedKanaIndex = -1;
+let displayedKanaSystem = null;
 let quizQuestions = [];
 let quizIndex = 0;
 let score = 0;
@@ -89,10 +114,63 @@ let quizFinished = false;
 function showView(id) {
   views.forEach((view) => view.classList.toggle("active", view.id === id));
   window.scrollTo({ top: 0, behavior: "smooth" });
-  if (id === "write-view") resizeCanvas();
+  if (id === "write-view") {
+    if (displayedKanaIndex !== currentKanaIndex || displayedKanaSystem !== activeSystem) {
+      updateWritingTarget();
+    }
+    resizeCanvas();
+  }
 }
 
-document.querySelector("#hiragana-card").addEventListener("click", () => showView("menu-view"));
+function selectKanaSystem(system) {
+  activeSystem = system;
+  activeGroups = system === "katakana" ? katakanaGroups : kanaGroups;
+  allKana = activeGroups.flatMap((group) => group.items);
+  currentKanaIndex = 0;
+  document.querySelector("#lesson-name").textContent = `${system}.`;
+  document.querySelector("#lesson-description").textContent =
+    `Belajar huruf dasar, tanda bunyi, dan kombinasi ${system} dengan cara yang cocok buatmu.`;
+  document.querySelectorAll("[data-system-name]").forEach((element) => {
+    element.textContent = system;
+  });
+  const bigKana = document.querySelector("#big-kana");
+  bigKana.firstChild.textContent = system === "hiragana" ? "あ" : "ア";
+  bigKana.querySelector("span").textContent = system === "hiragana" ? "い" : "イ";
+  document.querySelector("#letters-choice-icon").textContent = system === "hiragana" ? "あ" : "ア";
+  document.querySelector("#kana-group-tabs").replaceChildren();
+  activeGroups.forEach((group, index) => {
+    const tab = document.createElement("button");
+    tab.className = "kana-group-tab";
+    tab.type = "button";
+    tab.setAttribute("role", "tab");
+    tab.setAttribute("aria-selected", String(index === 0));
+    tab.setAttribute("aria-controls", "kana-table");
+    tab.innerHTML = `${group.label}<span>${group.items.length}</span>`;
+    tab.addEventListener("click", () => renderKanaGroup(group, tab));
+    document.querySelector("#kana-group-tabs").append(tab);
+  });
+  if (system === "hiragana") {
+    const rulesTab = document.createElement("button");
+    rulesTab.className = "kana-group-tab";
+    rulesTab.type = "button";
+    rulesTab.setAttribute("role", "tab");
+    rulesTab.setAttribute("aria-selected", "false");
+    rulesTab.setAttribute("aria-controls", "pronunciation-rules");
+    rulesTab.innerHTML = "Aturan ん<span>3</span>";
+    rulesTab.addEventListener("click", () => renderPronunciationRules(rulesTab));
+    document.querySelector("#kana-group-tabs").append(rulesTab);
+  }
+  renderKanaGroup(activeGroups[0], document.querySelector(".kana-group-tab"));
+}
+
+document.querySelector("#hiragana-card").addEventListener("click", () => {
+  selectKanaSystem("hiragana");
+  showView("menu-view");
+});
+document.querySelector("#katakana-card").addEventListener("click", () => {
+  selectKanaSystem("katakana");
+  showView("menu-view");
+});
 document.querySelector("#home-button").addEventListener("click", () => showView("home-view"));
 document.querySelector("#home-link").addEventListener("click", (event) => {
   event.preventDefault();
@@ -121,7 +199,10 @@ function renderKanaGroup(group, selectedTab) {
   kanaTableNote.classList.remove("hidden");
   table.classList.remove("hidden");
   document.querySelector("#kana-group-title").textContent = group.title;
-  document.querySelector("#kana-group-description").textContent = group.description;
+  document.querySelector("#kana-group-description").textContent = activeSystem === "katakana"
+    ? group.description.replace(/Hiragana/g, "Katakana").replace("は", "ハ")
+      .replace("ゃ", "ャ").replace("ゅ", "ュ").replace("ょ", "ョ")
+    : group.description;
   document.querySelector("#kana-count").textContent = `${group.items.length} ${group.id === "youon" ? "BUNYI" : "HURUF"}`;
   table.style.gridTemplateColumns = `repeat(${group.columns}, minmax(75px, 1fr))`;
   table.style.minWidth = group.columns === 3 ? "280px" : "580px";
@@ -145,7 +226,7 @@ function renderKanaGroup(group, selectedTab) {
       cell.classList.add("selected");
       detailKana.textContent = kana;
       detailRomaji.textContent = romaji;
-      detailHint.textContent = `Hiragana ${romaji} · ucapkan “${romaji}”`;
+      detailHint.textContent = `${activeSystem === "hiragana" ? "Hiragana" : "Katakana"} ${romaji} · ucapkan “${romaji}”`;
     });
     table.append(cell);
   }));
@@ -154,7 +235,7 @@ function renderKanaGroup(group, selectedTab) {
   table.querySelector(".kana-cell:not(.empty)").classList.add("selected");
   detailKana.textContent = firstKana.kana;
   detailRomaji.textContent = firstKana.romaji;
-  detailHint.textContent = `Hiragana ${firstKana.romaji} · ucapkan “${firstKana.romaji}”`;
+  detailHint.textContent = `${activeSystem === "hiragana" ? "Hiragana" : "Katakana"} ${firstKana.romaji} · ucapkan “${firstKana.romaji}”`;
 }
 
 function renderPronunciationRules(selectedTab) {
@@ -168,27 +249,7 @@ function renderPronunciationRules(selectedTab) {
   document.querySelector("#kana-count").textContent = "3 ATURAN";
 }
 
-kanaGroups.forEach((group, index) => {
-  const tab = document.createElement("button");
-  tab.className = "kana-group-tab";
-  tab.type = "button";
-  tab.setAttribute("role", "tab");
-  tab.setAttribute("aria-selected", String(index === 0));
-  tab.setAttribute("aria-controls", "kana-table");
-  tab.innerHTML = `${group.label}<span>${group.items.length}</span>`;
-  tab.addEventListener("click", () => renderKanaGroup(group, tab));
-  groupTabs.append(tab);
-});
-const rulesTab = document.createElement("button");
-rulesTab.className = "kana-group-tab";
-rulesTab.type = "button";
-rulesTab.setAttribute("role", "tab");
-rulesTab.setAttribute("aria-selected", "false");
-rulesTab.setAttribute("aria-controls", "pronunciation-rules");
-rulesTab.innerHTML = "Aturan ん<span>3</span>";
-rulesTab.addEventListener("click", () => renderPronunciationRules(rulesTab));
-groupTabs.append(rulesTab);
-renderKanaGroup(kanaGroups[0], groupTabs.querySelector(".kana-group-tab"));
+selectKanaSystem("hiragana");
 
 function speakJapanese(text, statusElement) {
   if (!("speechSynthesis" in window)) {
@@ -332,6 +393,8 @@ function resizeCanvas() {
 
 function updateWritingTarget() {
   const item = allKana[currentKanaIndex];
+  displayedKanaIndex = currentKanaIndex;
+  displayedKanaSystem = activeSystem;
   document.querySelector("#writing-target").textContent = item.kana;
   document.querySelector("#writing-romaji").textContent = item.romaji;
   document.querySelector("#writing-family").value = item.groupId;
@@ -354,6 +417,7 @@ function pointerPosition(event) {
 }
 
 function getKanaStrokes(item) {
+  if (item.system !== "hiragana") return [];
   if (!item.parts) return hiraganaStrokeData[item.kana];
   let number = 0;
   return item.parts.flatMap((part) => hiraganaStrokeData[part.kana].map((stroke) => ({
@@ -367,8 +431,17 @@ function renderStrokeOrder() {
   const item = allKana[currentKanaIndex];
   const strokes = getKanaStrokes(item);
   const guide = document.querySelector("#stroke-order-guide");
+  const hasStrokeGuide = strokes.length > 0;
   guide.replaceChildren();
-  guide.setAttribute("aria-label", `Urutan ${strokes.length} guratan untuk ${item.kana}`);
+  guide.setAttribute("aria-label", hasStrokeGuide
+    ? `Urutan ${strokes.length} guratan untuk ${item.kana}`
+    : `Panduan guratan belum tersedia untuk ${item.kana}`);
+  document.querySelector(".canvas-guide").textContent = hasStrokeGuide ? "URUTAN GURATAN" : "AREA MENULIS";
+  document.querySelector(".canvas-tip").textContent = hasStrokeGuide
+    ? "Ikuti angka dan garis yang menyala, lalu coba tulis."
+    : "Latihan menulis bebas—tulis katakana langsung di kotak.";
+  document.querySelector(".stroke-attribution").classList.toggle("hidden", !hasStrokeGuide);
+  canvas.setAttribute("aria-label", `Area untuk menulis ${activeSystem} ${item.kana}`);
   const svgNamespace = "http://www.w3.org/2000/svg";
 
   strokes.forEach((stroke, index) => {
@@ -401,10 +474,14 @@ function renderStrokeOrder() {
     guide.append(marker);
   });
 
-  document.querySelector("#stroke-status").textContent = `Garis ${currentStrokeIndex + 1} dari ${strokes.length}`;
+  document.querySelector("#stroke-status").textContent = strokes.length
+    ? `Garis ${currentStrokeIndex + 1} dari ${strokes.length}`
+    : `Panduan guratan belum tersedia untuk ${activeSystem}.`;
   document.querySelector("#stroke-play").textContent = strokeIsPlaying ? "Ⅱ Jeda" : "▶ Putar urutan";
-  document.querySelector("#stroke-previous").disabled = currentStrokeIndex === 0;
-  document.querySelector("#stroke-next").disabled = currentStrokeIndex === strokes.length - 1;
+  document.querySelector("#stroke-play").disabled = strokes.length === 0;
+  document.querySelector("#stroke-previous").disabled = strokes.length === 0 || currentStrokeIndex === 0;
+  document.querySelector("#stroke-next").disabled = strokes.length === 0 || currentStrokeIndex === strokes.length - 1;
+  document.querySelector("#stroke-reset").disabled = strokes.length === 0;
 }
 
 function stopStrokePlayback() {
@@ -416,12 +493,14 @@ function stopStrokePlayback() {
 }
 
 function advanceStrokeOrder(step) {
+  if (!getKanaStrokes(allKana[currentKanaIndex]).length) return;
   const lastStroke = getKanaStrokes(allKana[currentKanaIndex]).length - 1;
   currentStrokeIndex = Math.max(0, Math.min(lastStroke, currentStrokeIndex + step));
   renderStrokeOrder();
 }
 
 function playStrokeOrder() {
+  if (!getKanaStrokes(allKana[currentKanaIndex]).length) return;
   if (strokeIsPlaying) {
     stopStrokePlayback();
     renderStrokeOrder();
