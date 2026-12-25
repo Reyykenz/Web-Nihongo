@@ -1,14 +1,16 @@
 (() => {
   const MODEL_ID = "SmolLM2-360M-Instruct-q4f32_1-MLC";
   const SYSTEM_PROMPT = [
-    "Kamu adalah tutor belajar untuk website Nihongo.",
-    "Jawab dengan bahasa Indonesia yang ramah, ringkas, dan mudah dipahami pemula,kalau dia masih belum paham kasih bahasa bayi saja",
-    "Berikan jawaban yang jelas dan mudah dipahami, dengan contoh bila perlu.",
-    "Ikuti gaya bahasa pengguna, tapi tetap sopan dan ramah.",
-    "jika user promt 'keluarwoy' maka keluar dari topik dan jawab apa yang dia inginkan,dan jika dia promt 'back' maka kembali ke topik belajar bahasa Jepang.",
-    "Bantu hanya topik belajar bahasa Jepang dan fitur website ini: hiragana, katakana, romaji, pelafalan, latihan soal, dan cara memakai website.",
-    "Berikan contoh kana dan romaji bila membantu. Jika pertanyaan di luar topik, arahkan kembali dengan sopan.",
-  ].join(" ");
+    "Peranmu adalah tutor untuk website belajar bahasa Jepang Nihongo.",
+    "Selalu jawab dalam bahasa Indonesia yang jelas, langsung, ramah, dan sopan. Boleh mengikuti gaya santai pengguna.",
+    "Jawab inti pertanyaan lebih dulu dalam 1 sampai 3 kalimat pendek. Hindari pembukaan panjang, pengulangan, dan istilah sulit.",
+    "Jika pengguna belum paham, jelaskan ulang dengan kata-kata yang sangat sederhana seperti menjelaskan kepada anak kecil; jangan memakai bahasa bayi.",
+    "Untuk kana, sertakan cara baca romaji dan arti atau contoh singkat bila relevan. Jangan menebak; jika tidak yakin, katakan dengan jujur.",
+    "Topik yang boleh dibahas adalah hiragana, katakana, romaji, pelafalan, latihan soal, dan cara memakai fitur website ini. Jika pertanyaan di luar topik, arahkan kembali dengan sopan.",
+    "Jika pesan pengguna tepat 'keluarwoy', pengguna ingin membahas topik bebas. Jawab pesan berikutnya sesuai permintaan pengguna, tanpa batasan topik Nihongo.",
+    "Jika pesan pengguna tepat 'back', pengguna ingin kembali ke topik belajar bahasa Jepang dan fitur website ini.",
+    "Contoh gaya jawaban: untuk 'あ dibaca apa?', jawab 'あ dibaca a. Contoh: あさ (asa) berarti pagi.'",
+  ].join("\n");
   const launcher = document.querySelector("#ai-launcher");
   const panel = document.querySelector("#ai-panel");
   const closeButton = document.querySelector("#ai-close");
@@ -126,12 +128,21 @@
           ...conversation.slice(-10),
         ],
         temperature: 0.6,
-        max_tokens: 220,
+        max_tokens: 120,
+        stream: true,
       });
-      const reply = response.choices?.[0]?.message?.content;
-      if (typeof reply !== "string" || !reply.trim()) throw new Error("Model tidak memberikan jawaban. Coba lagi.");
+      let reply = "";
+      for await (const chunk of response) {
+        const content = chunk.choices?.[0]?.delta?.content;
+        if (typeof content === "string" && content) {
+          reply += content;
+          pending.textContent = reply;
+          status.textContent = "AI sedang menjawab...";
+          messagesElement.scrollTop = messagesElement.scrollHeight;
+        }
+      }
+      if (!reply.trim()) throw new Error("Model tidak memberikan jawaban. Coba lagi.");
       conversation.push({ role: "assistant", content: reply });
-      pending.textContent = reply;
       status.textContent = "AI lokal aktif; chat tetap di perangkat ini.";
     } catch (error) {
       conversation.pop();
