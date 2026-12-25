@@ -10,7 +10,7 @@ services:
         value: 0.0.0.0
       - key: AI_ALLOWED_ORIGINS
         value: https://reyykenz.github.io
-      - key: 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
-        sync: true
+      - key: yahaha
+        sync: false
       - key: OPENAI_MODEL
         value: gpt-4o-mini
