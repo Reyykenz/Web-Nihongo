@@ -241,19 +241,27 @@
           <button class="ai-close" id="ai-close" type="button" aria-label="Tutup bantuan AI">×</button>
         </header>
         <div class="ai-messages" id="ai-messages" role="log" aria-live="polite">
-          <p class="ai-message assistant-message">Hai! Aku bisa bantu belajar hiragana, katakana, romaji, latihan soal, dan cara memakai fitur di website ini. Mau tanya apa?</p>
-          <div class="ai-suggestions" id="ai-suggestions">
+          <p class="ai-message assistant-message">Hai! Aku bisa bantu belajar hiragana, katakana, romaji, latihan soal, dan cara memakai fitur di website ini.</p>
+          <div class="ai-suggestions hidden" id="ai-suggestions">
             <button type="button" data-prompt="Apa bedanya hiragana dan katakana?">Bedanya hiragana dan katakana?</button>
             <button type="button" data-prompt="Bantu aku menghafal huruf Jepang dengan tips sederhana.">Tips menghafal kana</button>
             <button type="button" data-prompt="Bagaimana cara mengatur rentang dan jumlah soal di kuis?">Cara mengatur kuis</button>
           </div>
         </div>
-        <form class="ai-form" id="ai-form">
+        <div class="ai-model-setup" id="ai-model-setup">
+          <p id="ai-model-notice">AI berjalan di perangkatmu. Untuk mulai, unduh model sekitar 250–300 MB. Progres persen dan perkiraan sisa waktu akan ditampilkan; waktunya bergantung pada koneksi dan perangkat. Biasanya cukup sekali per browser, tetapi cache bisa terhapus.</p>
+          <div class="ai-model-actions">
+            <button class="primary-button" id="ai-download-start" type="button">Unduh &amp; mulai</button>
+            <button class="subtle-button" id="ai-download-cancel" type="button">Jangan unduh dulu</button>
+          </div>
+          <progress class="ai-download-progress hidden" id="ai-download-progress" max="1" value="0" aria-label="Progres unduhan AI lokal"></progress>
+        </div>
+        <form class="ai-form hidden" id="ai-form">
           <label class="visually-hidden" for="ai-input">Tulis pertanyaan belajar</label>
           <textarea id="ai-input" rows="2" maxlength="1200" placeholder="Tanya soal belajar Jepang..." required></textarea>
           <button class="ai-send" id="ai-send" type="submit" aria-label="Kirim pertanyaan">↑</button>
         </form>
-        <p class="ai-status" id="ai-status" aria-live="polite">Fokus bantuan: belajar bahasa Jepang.</p>
+        <p class="ai-status" id="ai-status" aria-live="polite">Belum ada model yang diunduh.</p>
       </section>
       <button class="ai-launcher" id="ai-launcher" type="button" aria-expanded="false" aria-controls="ai-panel">
         <span class="ai-launcher-icon" aria-hidden="true">✦</span><span>Bantuan AI</span>
@@ -261,7 +269,6 @@
     </div>
     <script src="stroke-order.js"></script>
     <script src="app.js"></script>
-    <script src="ai-config.js"></script>
     <script src="ai-assistant.js"></script>
   </body>
 </html>
