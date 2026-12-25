@@ -91,7 +91,7 @@
           <button class="choice-card" data-view="quiz-view" type="button">
             <span class="choice-top"><span class="choice-icon yellow">?</span><span class="choice-number">02 / LATIHAN</span></span>
             <span class="choice-title">Latihan soal</span>
-            <span class="choice-description">Tebak bunyi huruf dalam kuis singkat. Salah tidak apa-apa!</span>
+            <span class="choice-description">Atur rentang dan jumlah soal. Tebak kana atau pilih huruf Jepang dari romaji.</span>
             <span class="choice-bottom">Mulai kuis <span>→</span></span>
           </button>
           <button class="choice-card" data-view="write-view" type="button">
@@ -170,10 +170,26 @@
       <section class="view content-view" id="quiz-view">
         <button class="back-link" data-view="menu-view" type="button">← Kembali ke pilihan <span data-system-name>hiragana</span></button>
         <div class="content-heading">
-          <div><p class="eyebrow">02 · LATIHAN</p><h1>Asah <span>ingatanmu.</span></h1><p class="hero-description">Pilih bunyi romaji yang cocok dengan huruf di bawah ini.</p></div>
+          <div><p class="eyebrow">02 · LATIHAN</p><h1>Asah <span>ingatanmu.</span></h1><p class="hero-description">Atur rentang huruf dan jumlah soal sebelum mulai.</p></div>
           <span class="count-badge" id="quiz-counter">SOAL 1 / 10</span>
         </div>
-        <div class="quiz-card">
+        <form class="quiz-setup" id="quiz-setup">
+          <label class="quiz-setting">
+            <span>Huruf pertama</span>
+            <select id="quiz-range-start" aria-label="Huruf pertama"></select>
+          </label>
+          <label class="quiz-setting">
+            <span>Huruf terakhir</span>
+            <select id="quiz-range-end" aria-label="Huruf terakhir"></select>
+          </label>
+          <label class="quiz-setting quiz-question-count">
+            <span>Jumlah soal</span>
+            <input id="quiz-question-count" type="number" min="1" max="100" value="10" required />
+          </label>
+          <p class="quiz-setup-note">Kalau jumlah soal lebih banyak dari rentang huruf, huruf bisa muncul lagi.</p>
+          <button class="primary-button" type="submit">Mulai latihan <span>→</span></button>
+        </form>
+        <div class="quiz-card hidden" id="quiz-card">
           <div class="quiz-progress"><span id="quiz-progress"></span></div>
           <p class="quiz-prompt" id="quiz-prompt">Bunyi apa ini?</p>
           <div class="quiz-kana" id="quiz-kana">あ</div>
@@ -181,7 +197,7 @@
           <p class="quiz-feedback" id="quiz-feedback" aria-live="polite"></p>
           <button class="primary-button next-button hidden" id="next-question" type="button">Lanjut <span>→</span></button>
         </div>
-        <div class="quiz-score"><span>✦</span> Jawaban benar <strong id="score">0</strong></div>
+        <div class="quiz-score hidden" id="quiz-score"><span>✦</span> Jawaban benar <strong id="score">0</strong></div>
       </section>
 
       <section class="view content-view" id="write-view">

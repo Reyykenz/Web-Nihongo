@@ -100,6 +100,8 @@ const katakanaGroups = kanaGroups.map((group) => {
 let activeGroups = kanaGroups;
 let allKana = activeGroups.flatMap((group) => group.items);
 let activeSystem = "hiragana";
+const quizRangeStart = document.querySelector("#quiz-range-start");
+const quizRangeEnd = document.querySelector("#quiz-range-end");
 const hiraganaStrokeData = window.hiraganaStrokeData;
 const views = [...document.querySelectorAll(".view")];
 let currentKanaIndex = 0;
@@ -153,6 +155,7 @@ function selectKanaSystem(system) {
   activeSystem = system;
   activeGroups = system === "katakana" ? katakanaGroups : kanaGroups;
   allKana = activeGroups.flatMap((group) => group.items);
+  updateQuizRangeOptions();
   currentKanaIndex = 0;
   document.querySelector("#lesson-name").textContent = `${system}.`;
   document.querySelector("#lesson-description").textContent =
@@ -209,7 +212,7 @@ document.querySelectorAll(".back-link").forEach((button) => {
 document.querySelectorAll("[data-view]:not(.back-link)").forEach((button) => {
   button.addEventListener("click", () => {
     const destination = button.dataset.view;
-    if (destination === "quiz-view") startQuiz();
+    if (destination === "quiz-view") showQuizSetup();
     navigateToView(destination);
   });
 });
@@ -312,40 +315,129 @@ document.querySelectorAll(".pronunciation-example").forEach((button) => {
   });
 });
 
+const quizSetup = document.querySelector("#quiz-setup");
+const quizCard = document.querySelector("#quiz-card");
+const quizScore = document.querySelector("#quiz-score");
+const quizQuestionCount = document.querySelector("#quiz-question-count");
+
+function updateQuizRangeOptions() {
+  if (!quizRangeStart || !quizRangeEnd) return;
+  const hadStart = quizRangeStart.value !== "";
+  const hadEnd = quizRangeEnd.value !== "";
+  const previousStart = Number(quizRangeStart.value);
+  const previousEnd = Number(quizRangeEnd.value);
+  [quizRangeStart, quizRangeEnd].forEach((select) => {
+    select.replaceChildren(...allKana.map((item, index) => {
+      const option = document.createElement("option");
+      option.value = String(index);
+      option.textContent = `${index + 1}. ${item.kana} (${item.romaji})`;
+      return option;
+    }));
+  });
+  const start = hadStart && Number.isInteger(previousStart) && previousStart < allKana.length ? previousStart : 0;
+  const end = hadEnd && Number.isInteger(previousEnd) && previousEnd < allKana.length
+    ? Math.max(start, previousEnd)
+    : Math.min(start + 9, allKana.length - 1);
+  quizRangeStart.value = String(start);
+  quizRangeEnd.value = String(end);
+}
+
+quizRangeStart.addEventListener("change", () => {
+  if (Number(quizRangeStart.value) > Number(quizRangeEnd.value)) {
+    quizRangeEnd.value = quizRangeStart.value;
+  }
+});
+quizRangeEnd.addEventListener("change", () => {
+  if (Number(quizRangeEnd.value) < Number(quizRangeStart.value)) {
+    quizRangeStart.value = quizRangeEnd.value;
+  }
+});
+
+function showQuizSetup() {
+  quizSetup.classList.remove("hidden");
+  quizCard.classList.add("hidden");
+  quizScore.classList.add("hidden");
+  document.querySelector("#quiz-counter").classList.add("hidden");
+}
+
 function startQuiz() {
-  quizQuestions = [...allKana].sort(() => Math.random() - 0.5).slice(0, 10);
+  const start = Number(quizRangeStart.value);
+  const end = Number(quizRangeEnd.value);
+  const count = Number(quizQuestionCount.value);
+  const pool = allKana.slice(start, end + 1);
+  if (!pool.length || !quizSetup.reportValidity()) return;
+  if (start > end) {
+    quizRangeEnd.value = String(start);
+    return;
+  }
+
+  quizQuestions = [];
+  let remaining = [];
+  let previousKana = null;
+  let previousType = Math.random() < 0.5 ? "kana-to-romaji" : "romaji-to-kana";
+  for (let index = 0; index < count; index += 1) {
+    if (!remaining.length) {
+      remaining = [...pool]
+        .filter((item) => pool.length === 1 || item !== previousKana)
+        .sort(() => Math.random() - 0.5);
+    }
+    const kana = remaining.pop();
+    const type = previousType === "kana-to-romaji" ? "romaji-to-kana" : "kana-to-romaji";
+    quizQuestions.push({ kana, type });
+    previousKana = kana;
+    previousType = type;
+  }
   quizIndex = 0;
   score = 0;
   quizFinished = false;
   document.querySelector("#score").textContent = score;
+  quizSetup.classList.add("hidden");
+  quizCard.classList.remove("hidden");
+  quizScore.classList.remove("hidden");
+  document.querySelector("#quiz-counter").classList.remove("hidden");
   renderQuestion();
 }
+
+quizSetup.addEventListener("submit", (event) => {
+  event.preventDefault();
+  startQuiz();
+});
 
 function renderQuestion() {
   answered = false;
   const question = quizQuestions[quizIndex];
+  const isKanaPrompt = question.type === "kana-to-romaji";
   document.querySelector("#quiz-counter").textContent = `SOAL ${quizIndex + 1} / ${quizQuestions.length}`;
   document.querySelector("#quiz-progress").style.width = `${((quizIndex + 1) / quizQuestions.length) * 100}%`;
-  document.querySelector("#quiz-kana").textContent = question.kana;
-  document.querySelector("#quiz-prompt").textContent = "Bunyi apa ini?";
+  const prompt = document.querySelector("#quiz-kana");
+  prompt.textContent = isKanaPrompt ? question.kana.kana : question.kana.romaji;
+  prompt.classList.toggle("romaji-prompt", !isKanaPrompt);
+  document.querySelector("#quiz-prompt").textContent = isKanaPrompt
+    ? "Pilih romaji yang sesuai dengan huruf ini."
+    : "Pilih huruf Jepang yang sesuai dengan romaji ini.";
   document.querySelector("#quiz-feedback").textContent = "";
   document.querySelector("#quiz-feedback").className = "quiz-feedback";
   const nextButton = document.querySelector("#next-question");
   nextButton.classList.add("hidden");
   nextButton.textContent = quizIndex === quizQuestions.length - 1 ? "Lihat hasil" : "Lanjut →";
 
-  const distractors = [...allKana]
-    .filter((kana) => kana.romaji !== question.romaji)
+  const correctChoices = isKanaPrompt
+    ? [question.kana]
+    : allKana.filter((item) => item.romaji === question.kana.romaji);
+  const correctKana = new Set(correctChoices.map((item) => item.kana));
+  const distractors = allKana
+    .filter((item) => !correctKana.has(item.kana))
     .sort(() => Math.random() - 0.5)
-    .slice(0, 3);
-  const choices = [...distractors, question].sort(() => Math.random() - 0.5);
+    .slice(0, 4 - correctChoices.length);
+  const choices = [...correctChoices, ...distractors].sort(() => Math.random() - 0.5);
   const answerGrid = document.querySelector("#answer-grid");
   answerGrid.replaceChildren();
   choices.forEach((choice) => {
     const button = document.createElement("button");
     button.className = "answer-button";
     button.type = "button";
-    button.textContent = choice.romaji;
+    button.textContent = isKanaPrompt ? choice.romaji : choice.kana;
+    button.dataset.correct = String(choice.romaji === question.kana.romaji);
     button.addEventListener("click", () => selectAnswer(button, choice, question));
     answerGrid.append(button);
   });
@@ -354,10 +446,10 @@ function renderQuestion() {
 function selectAnswer(button, choice, question) {
   if (answered) return;
   answered = true;
-  const isCorrect = choice.romaji === question.romaji;
+  const isCorrect = choice.romaji === question.kana.romaji;
   document.querySelectorAll(".answer-button").forEach((answer) => {
     answer.disabled = true;
-    if (answer.textContent === question.romaji) answer.classList.add("correct");
+    if (answer.dataset.correct === "true") answer.classList.add("correct");
   });
   const feedback = document.querySelector("#quiz-feedback");
   if (isCorrect) {
@@ -367,7 +459,7 @@ function selectAnswer(button, choice, question) {
     feedback.classList.add("good");
   } else {
     button.classList.add("incorrect");
-    feedback.textContent = `Belum tepat. ${question.kana} dibaca “${question.romaji}”.`;
+    feedback.textContent = `Belum tepat. ${question.kana.kana} dibaca “${question.kana.romaji}”.`;
     feedback.classList.add("bad");
   }
   document.querySelector("#score").textContent = score;
@@ -385,8 +477,9 @@ document.querySelector("#next-question").addEventListener("click", () => {
     return;
   }
   quizFinished = true;
-  document.querySelector("#quiz-kana").textContent = score === 10 ? "やった！" : `${score}/10`;
-  document.querySelector("#quiz-prompt").textContent = score === 10 ? "Sempurna! Semua jawabanmu benar." : "Latihan selesai. Coba lagi untuk makin hafal!";
+  document.querySelector("#quiz-kana").textContent = score === quizQuestions.length ? "やった！" : `${score}/${quizQuestions.length}`;
+  document.querySelector("#quiz-kana").classList.remove("romaji-prompt");
+  document.querySelector("#quiz-prompt").textContent = score === quizQuestions.length ? "Sempurna! Semua jawabanmu benar." : "Latihan selesai. Coba lagi untuk makin hafal!";
   document.querySelector("#answer-grid").replaceChildren();
   document.querySelector("#quiz-feedback").textContent = "Setiap latihan bikin kamu selangkah lebih dekat.";
   document.querySelector("#quiz-feedback").className = "quiz-feedback good";
