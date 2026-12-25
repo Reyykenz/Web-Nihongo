@@ -108,6 +108,7 @@ let currentKanaIndex = 0;
 let displayedKanaIndex = -1;
 let displayedKanaSystem = null;
 let quizQuestions = [];
+let quizPool = [];
 let quizIndex = 0;
 let score = 0;
 let answered = false;
@@ -364,8 +365,8 @@ function startQuiz() {
   const start = Number(quizRangeStart.value);
   const end = Number(quizRangeEnd.value);
   const count = Number(quizQuestionCount.value);
-  const pool = allKana.slice(start, end + 1);
-  if (!pool.length || !quizSetup.reportValidity()) return;
+  quizPool = allKana.slice(start, end + 1);
+  if (!quizPool.length || !quizSetup.reportValidity()) return;
   if (start > end) {
     quizRangeEnd.value = String(start);
     return;
@@ -377,8 +378,8 @@ function startQuiz() {
   let previousType = Math.random() < 0.5 ? "kana-to-romaji" : "romaji-to-kana";
   for (let index = 0; index < count; index += 1) {
     if (!remaining.length) {
-      remaining = [...pool]
-        .filter((item) => pool.length === 1 || item !== previousKana)
+      remaining = [...quizPool]
+        .filter((item) => quizPool.length === 1 || item !== previousKana)
         .sort(() => Math.random() - 0.5);
     }
     const kana = remaining.pop();
@@ -423,10 +424,13 @@ function renderQuestion() {
 
   const correctChoices = isKanaPrompt
     ? [question.kana]
-    : allKana.filter((item) => item.romaji === question.kana.romaji);
+    : quizPool.filter((item) => item.romaji === question.kana.romaji);
   const correctKana = new Set(correctChoices.map((item) => item.kana));
-  const distractors = allKana
+  const distractorPool = quizPool
     .filter((item) => !correctKana.has(item.kana))
+    .filter((item, index, items) =>
+      isKanaPrompt ? items.findIndex((candidate) => candidate.romaji === item.romaji) === index : true);
+  const distractors = distractorPool
     .sort(() => Math.random() - 0.5)
     .slice(0, 4 - correctChoices.length);
   const choices = [...correctChoices, ...distractors].sort(() => Math.random() - 0.5);

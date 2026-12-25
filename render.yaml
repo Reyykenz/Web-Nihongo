@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: reyykenz-web-nihongo-ai
+    runtime: node
+    plan: free
+    buildCommand: node --check server.js
+    startCommand: node server.js
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: AI_ALLOWED_ORIGINS
+        value: https://reyykenz.github.io
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-4o-mini

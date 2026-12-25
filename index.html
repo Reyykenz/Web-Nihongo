@@ -233,7 +233,35 @@
       </section>
     </main>
     <footer><span class="footer-mark">あ</span><span>Pelan-pelan juga sampai. <span class="footer-jp">一歩ずつ。</span></span><span class="footer-right">DIBUAT UNTUK PEMULA</span></footer>
+    <div class="ai-widget">
+      <section class="ai-panel hidden" id="ai-panel" role="dialog" aria-labelledby="ai-title" aria-modal="false">
+        <header class="ai-panel-header">
+          <span class="ai-avatar" aria-hidden="true">あ</span>
+          <span class="ai-heading"><strong id="ai-title">Teman belajar</strong><small>Asisten Nihongo</small></span>
+          <button class="ai-close" id="ai-close" type="button" aria-label="Tutup bantuan AI">×</button>
+        </header>
+        <div class="ai-messages" id="ai-messages" role="log" aria-live="polite">
+          <p class="ai-message assistant-message">Hai! Aku bisa bantu belajar hiragana, katakana, romaji, latihan soal, dan cara memakai fitur di website ini. Mau tanya apa?</p>
+          <div class="ai-suggestions" id="ai-suggestions">
+            <button type="button" data-prompt="Apa bedanya hiragana dan katakana?">Bedanya hiragana dan katakana?</button>
+            <button type="button" data-prompt="Bantu aku menghafal huruf Jepang dengan tips sederhana.">Tips menghafal kana</button>
+            <button type="button" data-prompt="Bagaimana cara mengatur rentang dan jumlah soal di kuis?">Cara mengatur kuis</button>
+          </div>
+        </div>
+        <form class="ai-form" id="ai-form">
+          <label class="visually-hidden" for="ai-input">Tulis pertanyaan belajar</label>
+          <textarea id="ai-input" rows="2" maxlength="1200" placeholder="Tanya soal belajar Jepang..." required></textarea>
+          <button class="ai-send" id="ai-send" type="submit" aria-label="Kirim pertanyaan">↑</button>
+        </form>
+        <p class="ai-status" id="ai-status" aria-live="polite">Fokus bantuan: belajar bahasa Jepang.</p>
+      </section>
+      <button class="ai-launcher" id="ai-launcher" type="button" aria-expanded="false" aria-controls="ai-panel">
+        <span class="ai-launcher-icon" aria-hidden="true">✦</span><span>Bantuan AI</span>
+      </button>
+    </div>
     <script src="stroke-order.js"></script>
     <script src="app.js"></script>
+    <script src="ai-config.js"></script>
+    <script src="ai-assistant.js"></script>
   </body>
 </html>
